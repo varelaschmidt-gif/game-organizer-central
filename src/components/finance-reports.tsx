@@ -1,3 +1,4 @@
+import { FinanceDisclosure } from "@/components/finance-disclosure";
 import type { FinanceSummary } from "@/lib/finance-client";
 import { useState } from "react";
 import { financialCsv } from "@/lib/finance-report";
@@ -82,140 +83,142 @@ export function FinanceReports({
     registrado_em: l.created_at,
   }));
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
-      <h2 className="font-semibold">
-        {manager ? "Relatórios e extrato por jogador" : "Histórico de recebimentos e estornos"}
-      </h2>
-      {manager && (
-        <label className="flex flex-wrap items-center gap-2 text-sm">
-          Jogador
-          <select
-            aria-label="Jogador do extrato"
-            value={player}
-            onChange={(e) => setPlayer(e.target.value)}
-            className="rounded border bg-background p-2"
-          >
-            <option value="">Todos</option>
-            {[...names].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="flex flex-wrap gap-2 text-sm">
+    <FinanceDisclosure
+      className="rounded-xl border bg-card"
+      label={manager ? "Relatórios e extrato por jogador" : "Histórico de recebimentos e estornos"}
+    >
+      <div className="space-y-3">
         {manager && (
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            Jogador
+            <select
+              aria-label="Jogador do extrato"
+              value={player}
+              onChange={(e) => setPlayer(e.target.value)}
+              className="rounded border bg-background p-2"
+            >
+              <option value="">Todos</option>
+              {[...names].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="flex flex-wrap gap-2 text-sm">
+          {manager && (
+            <button
+              className="rounded border p-2"
+              onClick={() =>
+                download(
+                  [
+                    ...Object.entries(summary ?? {})
+                      .filter(([, value]) => typeof value === "number")
+                      .map(([concept, value]) => ({ conceito: concept, centavos: value })),
+                    ...Object.entries(summary?.by_category ?? {}).map(([category, value]) => ({
+                      conceito: category,
+                      centavos: value,
+                    })),
+                  ],
+                  `relatorio-mensal-${month}.csv`,
+                )
+              }
+            >
+              Exportar relatório mensal
+            </button>
+          )}
+          <button
+            className="rounded border p-2"
+            onClick={() => download(ledgerRows, `movimentacoes-${month}.csv`)}
+          >
+            Exportar movimentos de {month}
+          </button>
           <button
             className="rounded border p-2"
             onClick={() =>
               download(
-                [
-                  ...Object.entries(summary ?? {})
-                    .filter(([, value]) => typeof value === "number")
-                    .map(([concept, value]) => ({ conceito: concept, centavos: value })),
-                  ...Object.entries(summary?.by_category ?? {}).map(([category, value]) => ({
-                    conceito: category,
-                    centavos: value,
-                  })),
-                ],
-                `relatorio-mensal-${month}.csv`,
+                rows.map((c) => ({
+                  jogador: names.get(c.player_id) || c.player_id,
+                  tipo: c.kind,
+                  descricao: c.description,
+                  cobrado_centavos: c.amount_cents,
+                  pago_centavos: c.paid_cents,
+                  saldo_centavos: c.outstanding_cents,
+                  vencimento: c.due_date,
+                  situacao: c.status,
+                })),
+                "extrato-cobrancas.csv",
               )
             }
           >
-            Exportar relatório mensal
+            Exportar extrato de cobranças
           </button>
-        )}
-        <button
-          className="rounded border p-2"
-          onClick={() => download(ledgerRows, `movimentacoes-${month}.csv`)}
-        >
-          Exportar movimentos de {month}
-        </button>
-        <button
-          className="rounded border p-2"
-          onClick={() =>
-            download(
-              rows.map((c) => ({
-                jogador: names.get(c.player_id) || c.player_id,
-                tipo: c.kind,
-                descricao: c.description,
-                cobrado_centavos: c.amount_cents,
-                pago_centavos: c.paid_cents,
-                saldo_centavos: c.outstanding_cents,
-                vencimento: c.due_date,
-                situacao: c.status,
-              })),
-              "extrato-cobrancas.csv",
-            )
-          }
-        >
-          Exportar extrato de cobranças
-        </button>
-        {manager && (
-          <button
-            className="rounded border p-2"
-            onClick={() =>
-              download(
-                expenses
-                  .filter((e) => e.incurred_on.startsWith(month))
-                  .map((e) => ({
-                    descricao: e.description,
-                    categoria: e.category,
-                    centavos: e.amount_cents,
-                    data: e.incurred_on,
-                    cancelada: !!e.cancelled_at,
-                  })),
-                `despesas-${month}.csv`,
-              )
-            }
-          >
-            Exportar despesas do mês
-          </button>
-        )}
-      </div>
-      {manager && (
-        <details>
-          <summary className="cursor-pointer font-medium">Inadimplentes ({overdue.size})</summary>
-          {[...overdue].map(([id, total]) => (
-            <p key={id} className="py-1 text-sm">
-              {names.get(id) || "Jogador"}: {formatBRL(total)}
-            </p>
-          ))}
-          {overdue.size === 0 && <p className="text-sm">Nenhuma cobrança vencida com saldo.</p>}
-        </details>
-      )}
-      {player && (
-        <div className="space-y-1 text-sm">
-          {rows.map((c) => (
-            <p key={c.id}>
-              {c.description} · {c.due_date} · cobrado {formatBRL(c.amount_cents)} · recebido{" "}
-              {formatBRL(c.paid_cents)} · saldo {formatBRL(c.outstanding_cents)}
-              {c.status === "cancelled" ? " · Cancelada" : ""}
-            </p>
-          ))}
+          {manager && (
+            <button
+              className="rounded border p-2"
+              onClick={() =>
+                download(
+                  expenses
+                    .filter((e) => e.incurred_on.startsWith(month))
+                    .map((e) => ({
+                      descricao: e.description,
+                      categoria: e.category,
+                      centavos: e.amount_cents,
+                      data: e.incurred_on,
+                      cancelada: !!e.cancelled_at,
+                    })),
+                  `despesas-${month}.csv`,
+                )
+              }
+            >
+              Exportar despesas do mês
+            </button>
+          )}
         </div>
-      )}
-      <details>
-        <summary className="cursor-pointer font-medium">
-          Movimentos efetivos de {month} ({movements.length})
-        </summary>
-        {movements.map((l) => (
-          <article key={l.id} className="mt-2 border-t py-2 text-sm">
-            <p>
-              {l.occurred_on} · {l.entry_type} · {formatBRL(l.amount_cents)} · {l.method || "—"}
-            </p>
-            <p>{l.notes}</p>
-            {manager && (
-              <p className="text-xs text-muted-foreground">
-                Responsável: {l.created_by} · registro{" "}
-                {new Date(l.created_at).toLocaleString("pt-BR")}
+        {manager && (
+          <details>
+            <summary className="cursor-pointer font-medium">Inadimplentes ({overdue.size})</summary>
+            {[...overdue].map(([id, total]) => (
+              <p key={id} className="py-1 text-sm">
+                {names.get(id) || "Jogador"}: {formatBRL(total)}
               </p>
-            )}
-          </article>
-        ))}
-        {!movements.length && <p className="text-sm">Sem movimentações neste mês.</p>}
-      </details>
-    </section>
+            ))}
+            {overdue.size === 0 && <p className="text-sm">Nenhuma cobrança vencida com saldo.</p>}
+          </details>
+        )}
+        {player && (
+          <div className="space-y-1 text-sm">
+            {rows.map((c) => (
+              <p key={c.id}>
+                {c.description} · {c.due_date} · cobrado {formatBRL(c.amount_cents)} · recebido{" "}
+                {formatBRL(c.paid_cents)} · saldo {formatBRL(c.outstanding_cents)}
+                {c.status === "cancelled" ? " · Cancelada" : ""}
+              </p>
+            ))}
+          </div>
+        )}
+        <details>
+          <summary className="cursor-pointer font-medium">
+            Movimentos efetivos de {month} ({movements.length})
+          </summary>
+          {movements.map((l) => (
+            <article key={l.id} className="mt-2 border-t py-2 text-sm">
+              <p>
+                {l.occurred_on} · {l.entry_type} · {formatBRL(l.amount_cents)} · {l.method || "—"}
+              </p>
+              <p>{l.notes}</p>
+              {manager && (
+                <p className="text-xs text-muted-foreground">
+                  Responsável: {l.created_by} · registro{" "}
+                  {new Date(l.created_at).toLocaleString("pt-BR")}
+                </p>
+              )}
+            </article>
+          ))}
+          {!movements.length && <p className="text-sm">Sem movimentações neste mês.</p>}
+        </details>
+      </div>
+    </FinanceDisclosure>
   );
 }

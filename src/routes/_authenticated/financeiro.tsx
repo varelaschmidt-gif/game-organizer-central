@@ -1,3 +1,4 @@
+import { FinanceDisclosure } from "@/components/finance-disclosure";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -102,11 +103,20 @@ function Panel({
   children: React.ReactNode;
   className?: string;
 }) {
+  if (title) {
+    return (
+      <FinanceDisclosure
+        label={title}
+        className={`rounded-xl border border-border bg-card shadow-sm ${className}`}
+      >
+        {children}
+      </FinanceDisclosure>
+    );
+  }
   return (
     <section
       className={`rounded-xl border border-border bg-card p-4 shadow-sm md:p-5 ${className}`}
     >
-      {title && <h2 className="mb-4 font-display text-lg font-bold">{title}</h2>}
       {children}
     </section>
   );
@@ -1845,23 +1855,21 @@ function ChargeList({
           notes: "",
         };
         return (
-          <article key={c.id} className="rounded-lg border border-border p-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {manager ? names.get(c.player_id) || "Jogador" : "Cobrança"} · {c.description}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Vencimento {new Date(c.due_date + "T00:00:00").toLocaleDateString("pt-BR")} ·{" "}
-                  {c.kind}
-                </p>
-              </div>
-              <span
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${state.tone === "danger" ? "bg-destructive/15 text-destructive" : state.tone === "success" ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}
-              >
-                {state.label}
-              </span>
-            </div>
+          <FinanceDisclosure
+            key={c.id}
+            className="rounded-lg border border-border"
+            label={
+              <>
+                {manager ? names.get(c.player_id) || "Jogador" : "Cobrança"} · {c.description}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {state.label} · {formatBRL(c.amount_cents)}
+                </span>
+              </>
+            }
+          >
+            <p className="text-xs text-muted-foreground">
+              Vencimento {new Date(c.due_date + "T00:00:00").toLocaleDateString("pt-BR")}
+            </p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
               <div>
                 <span className="block text-xs text-muted-foreground">Cobrado</span>
@@ -1931,7 +1939,7 @@ function ChargeList({
                 </button>
               </div>
             )}
-          </article>
+          </FinanceDisclosure>
         );
       })}
     </div>

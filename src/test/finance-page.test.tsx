@@ -97,7 +97,12 @@ describe("financial page permissions and money entry", () => {
   it("opens the settings section from the navigation link", async () => {
     window.history.replaceState(null, "", "/financeiro#configuracoes");
     mount();
-    await screen.findByRole("heading", { name: "Configurações financeiras desta quadra" });
+    const settings = await screen.findByText("Configurações financeiras desta quadra", {
+      selector: "summary",
+    });
+    expect(settings.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(settings);
+    expect(settings.closest("details")).toHaveAttribute("open");
     expect(screen.getByLabelText("Seção do financeiro")).toHaveValue("config");
   });
   it("gives a player the individual statement without administrative payment controls", async () => {
