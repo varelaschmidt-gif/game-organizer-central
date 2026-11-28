@@ -23,3 +23,8 @@
 - Signed-in pages live under src/routes/_authenticated (client-only gate) and share AppShell.
 - Event ratings (1-5 stars, admin-only, one 5-star per event via partial unique index) live in event_player_ratings; peer voting table is kept but disabled by its trigger — preserves old votes.
 - Supplement lagging generated finance types at the finance-client boundary using checked-in SQL contracts and the existing client; this preserves managed files, sessions, and backend configuration.
+
+
+## Definitive backend — 2026-11-28
+
+The user authorized Supabase iuwgpfhvauyhxfzlxlbu as the definitive backend and allows discarding test records. This supersedes previous test-copy-only restrictions. All browser and authenticated server connections use src/integrations/supabase/project.ts. Never reconnect to the old Lovable backend using hosting-injected variables. Google OAuth requires provider credentials in the destination dashboard; do not claim it is active without verification. Never commit administrative credentials, database exports or user sessions.
