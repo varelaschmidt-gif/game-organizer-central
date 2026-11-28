@@ -1,21 +1,6 @@
-import { supabase } from '@/integrations/supabase/client';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/project';
+import { lovable } from '@/integrations/lovable';
 
-// Authentication belongs exclusively to the definitive Supabase backend.
+// Lovable Cloud manages Google sign-in for the active backend.
 export async function signInWithGoogle(redirectTo: string) {
-  try {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
-      headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok || (await response.json()).external?.google !== true) {
-      return { data: { provider: 'google' as const, url: null }, error: new Error('O login Google está indisponível no momento. Entre por e-mail.') };
-    }
-  } catch {
-    return { data: { provider: 'google' as const, url: null }, error: new Error('Não foi possível conectar ao login Google. Tente novamente.') };
-  }
-  return supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo },
-  });
+  return lovable.auth.signInWithOAuth('google', { redirect_uri: redirectTo });
 }

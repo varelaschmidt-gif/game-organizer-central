@@ -16,15 +16,15 @@ while (queue.length && seen.size < 60) {
   const result = await fetch(url, { signal: AbortSignal.timeout(20000) });
   if (!result.ok) continue;
   const code = await result.text();
-  if (code.includes('iuwgpfhvauyhxfzlxlbu')) {
+  if (code.includes('owneaksnqdgpilnhjzwp')) {
     target = true;
     if (code.includes('persistSession')) targetClient = true;
   }
-  if (code.includes('owneaksnqdgpilnhjzwp')) legacy = true;
+  if (code.includes('iuwgpfhvauyhxfzlxlbu')) legacy = true;
   for (const match of code.matchAll(/["']((?:\.{1,2}\/|\/assets\/)[A-Za-z0-9_.\/-]+\.js)["']/g)) {
     const asset = new URL(match[1], url).href;
     if (asset.startsWith(`${origin}/`) && !seen.has(asset)) queue.push(asset);
   }
 }
-console.log(JSON.stringify({ publishedUrl: origin, status: response.status, checkedModules: seen.size, definitiveBackendFound: target, definitiveClientFound: targetClient, legacyBackendFound: legacy }));
+console.log(JSON.stringify({ publishedUrl: origin, status: response.status, checkedModules: seen.size, cloudBackendFound: target, cloudClientFound: targetClient, externalTestBackendFound: legacy }));
 if (!targetClient || legacy) process.exitCode = 1;

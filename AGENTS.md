@@ -28,3 +28,8 @@
 ## Definitive backend — 2026-11-28
 
 The user authorized Supabase iuwgpfhvauyhxfzlxlbu as the definitive backend and allows discarding test records. This supersedes previous test-copy-only restrictions. All browser and authenticated server connections use src/integrations/supabase/project.ts. Never reconnect to the old Lovable backend using hosting-injected variables. Google OAuth requires provider credentials in the destination dashboard; do not claim it is active without verification. Never commit administrative credentials, database exports or user sessions.
+
+
+## Active decision — Lovable Cloud restored
+
+The user cancelled the external Supabase migration and explicitly requested Lovable Cloud as the active backend. This supersedes the previous definitive-Supabase section. Keep backend owneaksnqdgpilnhjzwp and the managed Lovable Google OAuth broker. External Supabase iuwgpfhvauyhxfzlxlbu is an inactive test copy; do not reconnect it or continue Google Cloud setup. Preserve the PWA manifest, icons, fullscreen/mobile behavior and all unrelated current features. See docs/lovable-cloud-restored.md for verification.

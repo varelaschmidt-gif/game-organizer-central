@@ -1,5 +1,4 @@
 import type { Database } from "@/integrations/supabase/types";
-import { SUPABASE_URL } from "@/integrations/supabase/project";
 
 type GeneratedRanking =
   Database["public"]["Functions"]["get_court_player_ranking"]["Returns"][number];
@@ -13,7 +12,7 @@ export type PlayerRatingRank = Omit<GeneratedRanking, "average" | "rank" | "nick
 
 // Explicit allowlist of backends where the ranking migration was applied.
 // Never probe an unknown backend for a function that might not be installed.
-export function isPlayerRatingRankingEnabled(url = SUPABASE_URL): boolean {
+export function isPlayerRatingRankingEnabled(url = import.meta.env["VITE_SUPABASE_URL"]): boolean {
   return [
     "https://iuwgpfhvauyhxfzlxlbu.supabase.co",
     "https://owneaksnqdgpilnhjzwp.supabase.co",
