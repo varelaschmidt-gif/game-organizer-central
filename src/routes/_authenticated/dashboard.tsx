@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Bell,
-  BarChart3,
+  Receipt,
   CalendarDays,
   FileText,
   Settings,
@@ -51,7 +51,7 @@ const MODULES = [
   { label: "Times", icon: Shirt, to: "/times" },
   { label: "Campeonatos", icon: Swords, to: "/campeonatos" },
   { label: "Financeiro", icon: Wallet, to: "/financeiro" },
-  { label: "Estatísticas", icon: BarChart3 },
+  { label: "Cobranças", icon: Receipt, to: "/financeiro", hash: "cobrancas" },
   { label: "Relatórios", icon: FileText },
   { label: "Configurações", icon: Settings },
 ] as const;
@@ -188,7 +188,7 @@ function GroupDashboard({ group }: { group: MyGroup }) {
         <h2 className="mb-3 text-xl font-semibold uppercase">Módulos</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((m) => "to" in m ? (
-            <Link key={m.label} to={m.to} className="flex min-h-24 items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-muted/40 sm:p-4">
+            <Link key={m.label} to={m.to} {...("hash" in m ? { hash: m.hash } : {})} className="flex min-h-24 items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-muted/40 sm:p-4">
               <div className="flex min-w-0 items-center gap-2 font-display text-base font-semibold sm:text-lg">
                 <m.icon className="h-5 w-5 shrink-0 text-primary" /> <span className="truncate">{m.label}</span>
               </div>

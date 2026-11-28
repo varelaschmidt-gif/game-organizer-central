@@ -96,10 +96,12 @@ function isoDay() {
 }
 function Panel({
   title,
+  initiallyOpen = false,
   children,
   className = "",
 }: {
   title?: string;
+  initiallyOpen?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -107,6 +109,7 @@ function Panel({
     return (
       <FinanceDisclosure
         label={title}
+        initiallyOpen={initiallyOpen}
         className={`rounded-xl border border-border bg-card shadow-sm ${className}`}
       >
         {children}
@@ -227,7 +230,14 @@ function FinancePage() {
   const [message, setMessage] = useState("");
   useEffect(() => {
     const openSettings = () => {
-      if (manager && window.location.hash === "#configuracoes") setTab("config");
+      if (manager)
+        setTab(
+          window.location.hash === "#cobrancas"
+            ? "cobrancas"
+            : window.location.hash === "#configuracoes"
+              ? "config"
+              : "resumo",
+        );
     };
     openSettings();
     window.addEventListener("hashchange", openSettings);
@@ -295,7 +305,15 @@ function FinancePage() {
     requestKeys.current.delete(`${court.venue?.id}:${scope}`);
   }
   useEffect(() => {
-    setTab(manager ? (window.location.hash === "#configuracoes" ? "config" : "resumo") : "extrato");
+    setTab(
+      manager
+        ? window.location.hash === "#cobrancas"
+          ? "cobrancas"
+          : window.location.hash === "#configuracoes"
+            ? "config"
+            : "resumo"
+        : "extrato",
+    );
     setSettingsInitialized(false);
     setPaymentInputs({});
   }, [manager, court.venue?.id]);
@@ -598,14 +616,17 @@ function FinancePage() {
     }
   }
 
-  async function recordPayment(charge: Charge) {
-    const input = paymentInputs[charge.id];
+  async function recordPayment(charge: Charge, fullBalance = false) {
+    if (charge.status !== "open" || Number(charge.outstanding_cents) <= 0) return;
+    const input = fullBalance
+      ? { amount: "", method: "pix", date: isoDay(), notes: "" }
+      : paymentInputs[charge.id];
     if (!input) return;
     const key = getRequestKey(`charge-payment:${charge.id}`);
     const ok = await mutate(async () => {
       const { error } = await financeRpc("finance_record_payment", {
         _charge_id: charge.id,
-        _amount_cents: cents(input.amount),
+        _amount_cents: fullBalance ? Number(charge.outstanding_cents) : cents(input.amount),
         _method: input.method,
         _received_on: input.date,
         _notes: input.notes || null,
@@ -994,7 +1015,7 @@ function FinancePage() {
       )}
       {tab === "resumo" && manager && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-6">
             <Kpi
               title="Saldo atual"
               value={formatBRL(Number(finance.data?.summary?.balance_cents ?? 0))}
@@ -1016,51 +1037,10 @@ function FinancePage() {
               title="Movimento no mês"
               value={`+${formatBRL(Number(finance.data?.summary?.period_in_cents ?? 0))} / −${formatBRL(Math.abs(Number(finance.data?.summary?.period_out_cents ?? 0)))}`}
             />
+            <Kpi title="Mensalistas ativos" value={String(monthlyCount)} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Mensalidades">
-              <p className="hidden text-sm text-muted-foreground sm:block">
-                Cobranças do mês atual para mensalistas ativos. Repetir não duplica os lançamentos.
-              </p>
-              <p className="mt-2 text-2xl font-bold">{monthlyCount} mensalistas ativos</p>
-              <p className="text-sm">
-                Valor atual por pessoa: {formatBRL(Number(settings?.monthly_fee_cents ?? 0))}
-              </p>
-              <PrimaryButton
-                disabled={busy || !settings}
-                className="mt-4"
-                onClick={() =>
-                  mutate(async () => {
-                    const { data, error } = await financeRpc("finance_generate_monthly", {
-                      _venue_id: court.venue!.id,
-                      _period: monthStart(currentMonth),
-                    });
-                    if (error) throw error;
-                    toast.info(`${data ?? 0} cobrança(s) nova(s)`);
-                  }, "Geração mensal concluída.")
-                }
-              >
-                <RefreshCw className="h-4 w-4" /> Gerar cobranças do mês
-              </PrimaryButton>
-            </Panel>
-            <Panel title="Resumo por categoria">
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(
-                  (finance.data?.summary?.by_category ?? {}) as Record<string, number>,
-                ).length ? (
-                  Object.entries(finance.data?.summary?.by_category ?? {}).map(
-                    ([category, value]) => (
-                      <span key={category} className="rounded-full bg-muted px-3 py-1 text-sm">
-                        {category}: {formatBRL(Number(value))}
-                      </span>
-                    ),
-                  )
-                ) : (
-                  <p className="text-sm text-muted-foreground">Sem movimentações no período.</p>
-                )}
-              </div>
-            </Panel>
-            <Panel title="Situação das cobranças">
+          <div>
+            <Panel title="Situação das cobranças" initiallyOpen>
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-xs text-muted-foreground">Cobranças</p>
@@ -1303,7 +1283,23 @@ function FinancePage() {
               </PrimaryButton>
             </form>
           </Panel>
-          <Panel title="Cobranças e inadimplência">
+          <Panel title="Cobranças e inadimplência" initiallyOpen>
+            <PrimaryButton
+              disabled={busy || !settings}
+              className="mb-3"
+              onClick={() =>
+                mutate(async () => {
+                  const { data, error } = await financeRpc("finance_generate_monthly", {
+                    _venue_id: court.venue!.id,
+                    _period: monthStart(currentMonth),
+                  });
+                  if (error) throw error;
+                  toast.info(`${data ?? 0} cobrança(s) nova(s)`);
+                }, "Geração mensal concluída.")
+              }
+            >
+              <RefreshCw className="h-4 w-4" /> Gerar cobranças do mês
+            </PrimaryButton>
             <div className="mb-3 grid gap-2 md:grid-cols-[1fr_200px_auto]">
               <input
                 value={chargeSearch}
@@ -1832,7 +1828,7 @@ function ChargeList({
       Record<string, { amount: string; method: string; date: string; notes: string }>
     >
   >;
-  onPayment: (charge: Charge) => void;
+  onPayment: (charge: Charge, fullBalance?: boolean) => void;
   onCancel?: (charge: Charge) => void;
   busy: boolean;
 }) {
@@ -1855,91 +1851,108 @@ function ChargeList({
           notes: "",
         };
         return (
-          <FinanceDisclosure
-            key={c.id}
-            className="rounded-lg border border-border"
-            label={
-              <>
-                {manager ? names.get(c.player_id) || "Jogador" : "Cobrança"} · {c.description}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {state.label} · {formatBRL(c.amount_cents)}
-                </span>
-              </>
-            }
-          >
-            <p className="text-xs text-muted-foreground">
-              Vencimento {new Date(c.due_date + "T00:00:00").toLocaleDateString("pt-BR")}
-            </p>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-              <div>
-                <span className="block text-xs text-muted-foreground">Cobrado</span>
-                <strong>{formatBRL(c.amount_cents)}</strong>
+          <div key={c.id} className="flex items-start rounded-lg border border-border">
+            <FinanceDisclosure
+              className="min-w-0 flex-1"
+              label={
+                <>
+                  {manager ? names.get(c.player_id) || "Jogador" : "Cobrança"} · {c.description}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {state.label} · {formatBRL(c.amount_cents)}
+                  </span>
+                </>
+              }
+            >
+              <p className="text-xs text-muted-foreground">
+                Vencimento {new Date(c.due_date + "T00:00:00").toLocaleDateString("pt-BR")}
+              </p>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <span className="block text-xs text-muted-foreground">Cobrado</span>
+                  <strong>{formatBRL(c.amount_cents)}</strong>
+                </div>
+                <div>
+                  <span className="block text-xs text-muted-foreground">Pago</span>
+                  <strong>{formatBRL(c.paid_cents)}</strong>
+                </div>
+                <div>
+                  <span className="block text-xs text-muted-foreground">Em aberto</span>
+                  <strong>{formatBRL(c.outstanding_cents)}</strong>
+                </div>
               </div>
-              <div>
-                <span className="block text-xs text-muted-foreground">Pago</span>
-                <strong>{formatBRL(c.paid_cents)}</strong>
-              </div>
-              <div>
-                <span className="block text-xs text-muted-foreground">Em aberto</span>
-                <strong>{formatBRL(c.outstanding_cents)}</strong>
-              </div>
-            </div>
-            {manager && onCancel && c.status === "open" && (
-              <SecondaryButton disabled={busy} className="mt-2" onClick={() => onCancel(c)}>
-                Cancelar cobrança
-              </SecondaryButton>
-            )}
+              {manager && onCancel && c.status === "open" && (
+                <SecondaryButton disabled={busy} className="mt-2" onClick={() => onCancel(c)}>
+                  Cancelar cobrança
+                </SecondaryButton>
+              )}
+              {manager && c.status === "open" && c.outstanding_cents > 0 && (
+                <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
+                  <input
+                    aria-label="Valor recebido"
+                    inputMode="decimal"
+                    placeholder="Valor recebido (R$)"
+                    value={input.amount}
+                    onChange={(e) =>
+                      setPaymentInputs((v) => ({
+                        ...v,
+                        [c.id]: { ...input, amount: e.target.value },
+                      }))
+                    }
+                    className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  />
+                  <select
+                    aria-label="Forma de pagamento"
+                    value={input.method}
+                    onChange={(e) =>
+                      setPaymentInputs((v) => ({
+                        ...v,
+                        [c.id]: { ...input, method: e.target.value },
+                      }))
+                    }
+                    className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="pix">Pix conferido</option>
+                    <option value="dinheiro">Dinheiro</option>
+                    <option value="transferencia">Transferência</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                  <input
+                    aria-label="Data do recebimento"
+                    type="date"
+                    max={isoDay()}
+                    value={input.date}
+                    onChange={(e) =>
+                      setPaymentInputs((v) => ({
+                        ...v,
+                        [c.id]: { ...input, date: e.target.value },
+                      }))
+                    }
+                    className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  />
+                  <button
+                    disabled={busy}
+                    onClick={() => onPayment(c)}
+                    className="min-h-10 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    Registrar
+                  </button>
+                </div>
+              )}
+            </FinanceDisclosure>
             {manager && c.status === "open" && c.outstanding_cents > 0 && (
-              <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
-                <input
-                  aria-label="Valor recebido"
-                  inputMode="decimal"
-                  placeholder="Valor recebido (R$)"
-                  value={input.amount}
-                  onChange={(e) =>
-                    setPaymentInputs((v) => ({
-                      ...v,
-                      [c.id]: { ...input, amount: e.target.value },
-                    }))
-                  }
-                  className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
-                />
-                <select
-                  aria-label="Forma de pagamento"
-                  value={input.method}
-                  onChange={(e) =>
-                    setPaymentInputs((v) => ({
-                      ...v,
-                      [c.id]: { ...input, method: e.target.value },
-                    }))
-                  }
-                  className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="pix">Pix conferido</option>
-                  <option value="dinheiro">Dinheiro</option>
-                  <option value="transferencia">Transferência</option>
-                  <option value="outro">Outro</option>
-                </select>
-                <input
-                  aria-label="Data do recebimento"
-                  type="date"
-                  max={isoDay()}
-                  value={input.date}
-                  onChange={(e) =>
-                    setPaymentInputs((v) => ({ ...v, [c.id]: { ...input, date: e.target.value } }))
-                  }
-                  className="min-h-10 rounded-md border border-input bg-background px-3 text-sm"
-                />
-                <button
-                  disabled={busy}
-                  onClick={() => onPayment(c)}
-                  className="min-h-10 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                >
-                  Registrar
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onPayment(c, true)}
+                aria-label={`Pago: registrar ${formatBRL(c.outstanding_cents)} via Pix para ${names.get(c.player_id) || "jogador"} · ${c.description}`}
+                title="Registrar saldo em aberto como Pix recebido hoje"
+                className="m-2 shrink-0 rounded-md bg-emerald-500 px-3 py-2 text-sm font-bold text-emerald-950 hover:bg-emerald-400 disabled:opacity-50"
+              >
+                Pago
+                <span className="block text-[10px] font-medium">Pix hoje</span>
+              </button>
             )}
-          </FinanceDisclosure>
+          </div>
         );
       })}
     </div>

@@ -9,7 +9,7 @@ import {
   Settings,
   Users,
   Wallet,
-  BarChart3,
+  Receipt,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { myGroupsQuery, profileQuery, getActiveGroupId, setActiveGroupId, setActiveCourtId, useActiveCourt } from "@/lib/groups";
@@ -32,7 +32,7 @@ const NAV = [
   { to: "/jogadores", label: "Jogadores", icon: Users },
   { to: "/quadras", label: "Quadras", icon: MapPin },
   { to: "/financeiro", label: "Financeiro", icon: Wallet },
-  { to: "/dashboard", label: "Estatísticas", icon: BarChart3, soon: true },
+  { to: "/financeiro", hash: "cobrancas", label: "Cobranças", icon: Receipt },
   { to: "/financeiro", hash: "configuracoes", label: "Configurações financeiras", icon: Settings },
 ] as const;
 

@@ -136,6 +136,20 @@ describe("financial page permissions and money entry", () => {
     const call = state.rpc.mock.calls.find(([name]) => name === "finance_record_payment");
     expect(call?.[1]).toMatchObject({ _charge_id: "c", _amount_cents: 4000, _method: "pix" });
   });
+  it("opens Cobranças directly and records the outstanding balance once from a closed row", async () => {
+    window.history.replaceState(null, "", "/financeiro#cobrancas");
+    mount();
+    const paid = await screen.findByRole("button", { name: /^Pago: registrar/ });
+    expect(screen.getByLabelText("Seção do financeiro")).toHaveValue("cobrancas");
+    expect(paid.parentElement?.querySelector("details")).not.toHaveAttribute("open");
+    fireEvent.click(paid);
+    fireEvent.click(paid);
+    await waitFor(() => {
+      const calls = state.rpc.mock.calls.filter(([name]) => name === "finance_record_payment");
+      expect(calls).toHaveLength(1);
+      expect(calls[0][1]).toMatchObject({ _charge_id: "c", _amount_cents: 10000, _method: "pix" });
+    });
+  });
   it("shows the backend rejection instead of a false success", async () => {
     state.rpc.mockImplementation(async (name: string) =>
       name === "finance_record_payment"
