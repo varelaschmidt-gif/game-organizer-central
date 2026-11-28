@@ -6,7 +6,6 @@ import {
   Bell,
   Receipt,
   CalendarDays,
-  FileText,
   Settings,
   Shield,
   Swords,
@@ -52,7 +51,6 @@ const MODULES = [
   { label: "Campeonatos", icon: Swords, to: "/campeonatos" },
   { label: "Financeiro", icon: Wallet, to: "/financeiro" },
   { label: "Cobranças", icon: Receipt, to: "/financeiro", hash: "cobrancas" },
-  { label: "Relatórios", icon: FileText },
   { label: "Configurações", icon: Settings },
 ] as const;
 
