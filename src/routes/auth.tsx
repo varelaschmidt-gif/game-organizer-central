@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Crown } from "lucide-react";
+import crownLogo from "@/assets/crown-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -123,7 +123,7 @@ function AuthPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2">
-          <Crown className="h-7 w-7 text-primary" />
+          <img src={crownLogo.url} alt="" className="h-7 w-7" />
           <span className="font-display text-2xl font-bold uppercase">Rei da Quadra</span>
         </div>
         <div className="rounded-xl border border-border bg-card p-6">

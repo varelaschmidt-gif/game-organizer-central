@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
-  Crown,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -24,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import crownLogo from "@/assets/crown-logo.png.asset.json";
 import { NotificationsBell } from "@/components/NotificationsCenter";
 
 const NAV = [
@@ -74,7 +74,7 @@ export function AppShell() {
     <div className="flex min-h-screen bg-background text-foreground">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
         <div className="flex items-center gap-2 px-5 py-5">
-          <Crown className="h-6 w-6 text-primary" />
+          <img src={crownLogo.url} alt="" className="h-6 w-6" />
           <span className="font-display text-xl font-bold uppercase">Rei da Quadra</span>
         </div>
         <nav className="flex flex-col gap-1 px-3">
