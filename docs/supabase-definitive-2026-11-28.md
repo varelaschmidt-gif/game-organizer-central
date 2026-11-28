@@ -27,3 +27,14 @@ O usuário autorizou a troca definitiva do backend e permite descartar registros
 ## Publicação
 
 As alterações do corte são preparadas sobre o main remoto atual, preservando alterações locais preexistentes. Confirmar SHA no Lovable e conteúdo servido no domínio antes de declarar a nova versão publicada. O Lovable informou estado out_of_credits; não comprar créditos automaticamente.
+
+### Resultado confirmado nesta rodada
+
+- Commit da integração no main: 9ec33d398dae8af0444d120a69131aef73cf98d4. Preservados os commits concorrentes da coroa, ícones e versão móvel, sem reescrever histórico.
+- Lovable compilou a versão b1502199e6e5f441ba3cd0e9994b94edab17f8da, que inclui a integração. Preview /auth validado sem erros pelo agente do Lovable. Não foi necessária compra de créditos.
+- Após recompilar o preview, solicitada publicação 5f788e2e-0a78-4943-bb65-9f8d8c31b05c.
+- Conferência direta de https://game-organizer-central.lovable.app/auth e de 20 módulos JavaScript: HTTP 200, cliente definitivo iuwgpfhvauyhxfzlxlbu encontrado e referência antiga owneaksnqdgpilnhjzwp ausente. Verificador scripts/verify-deployed-backend.mjs retornou código 0.
+- Cinco testes em três arquivos passaram; build de produção completo passou. O cliente compilado local também seleciona o destino e não contém a referência antiga.
+- A conta descartável usada no login real foi removida; restaram as seis contas anteriores.
+- Agendamento finance-generate-monthly-charges ativado e conferido no Supabase: 10 3 * * * (03:10 UTC, 00:10 America/Sao_Paulo). Não foi executado manualmente nem alterado o banco antigo.
+- Site público agora usa Supabase como backend definitivo. Google, e-mails de recuperação/confirmacão e avatares continuam com as limitações descritas acima; não confundir conexão publicada com validação desses serviços.
