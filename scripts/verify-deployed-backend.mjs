@@ -20,11 +20,12 @@ while (queue.length && seen.size < 60) {
     target = true;
     if (code.includes('persistSession')) targetClient = true;
   }
-  if (code.includes('iuwgpfhvauyhxfzlxlbu')) legacy = true;
+  // A historical ranking allowlist may name the test project; only a client is an active connection.
+  if (code.includes('iuwgpfhvauyhxfzlxlbu') && code.includes('persistSession')) legacy = true;
   for (const match of code.matchAll(/["']((?:\.{1,2}\/|\/assets\/)[A-Za-z0-9_.\/-]+\.js)["']/g)) {
     const asset = new URL(match[1], url).href;
     if (asset.startsWith(`${origin}/`) && !seen.has(asset)) queue.push(asset);
   }
 }
-console.log(JSON.stringify({ publishedUrl: origin, status: response.status, checkedModules: seen.size, cloudBackendFound: target, cloudClientFound: targetClient, externalTestBackendFound: legacy }));
+console.log(JSON.stringify({ publishedUrl: origin, status: response.status, checkedModules: seen.size, cloudBackendFound: target, cloudClientFound: targetClient, externalTestClientFound: legacy }));
 if (!targetClient || legacy) process.exitCode = 1;
