@@ -110,14 +110,49 @@ Deno.serve(async (request) => {
       },
       auth: { persistSession: false },
     });
-    if (input.action === "configure") {
-      if (!uuid(input.venue) || typeof input.enabled !== "boolean") return reply({}, 400);
+    if (input.action === "configure" || input.action === "register") {
+      const registering = input.action === "register";
+      if (
+        !uuid(input.venue) ||
+        (registering
+          ? typeof input.collector !== "string" || !/^\d{1,20}$/.test(input.collector)
+          : typeof input.enabled !== "boolean")
+      )
+        return reply({}, 400);
       const {
         data: { user },
       } = await caller.auth.getUser();
       if (!user) return reply({}, 401);
       const { error: permission } = await caller.rpc("mp_admin_status", { _venue: input.venue });
       if (permission) return reply({}, 403);
+      if (registering) {
+        const account = credentials(input.venue);
+        const me = await mp("/users/me", account.token);
+        if (String(me.id) !== input.collector || String(account.collector) !== input.collector) {
+          return reply(
+            { error: "O ID informado não corresponde à conta autorizada para esta quadra." },
+            422,
+          );
+        }
+        const { error } = await service.from("mp_venues").upsert(
+          {
+            venue_id: input.venue,
+            collector: input.collector,
+            configured_by: user.id,
+          },
+          { onConflict: "venue_id", ignoreDuplicates: true },
+        );
+        if (error) throw error;
+        const { data: saved, error: lookup } = await service
+          .from("mp_venues")
+          .select("collector")
+          .eq("venue_id", input.venue)
+          .single();
+        if (lookup) throw lookup;
+        if (saved.collector !== input.collector)
+          return reply({ error: "Já existe outra conta registrada nesta quadra." }, 409);
+        return reply({ ok: true });
+      }
       if (!input.enabled) {
         const { error } = await service
           .from("mp_venues")
@@ -129,14 +164,12 @@ Deno.serve(async (request) => {
         if (!Deno.env.get("MP_WEBHOOK_SECRET")) throw Error("account_missing");
         const me = await mp("/users/me", account.token);
         if (String(me.id) !== String(account.collector)) throw Error("account_missing");
-        const { error } = await service
-          .from("mp_venues")
-          .upsert({
-            venue_id: input.venue,
-            enabled: true,
-            collector: String(me.id),
-            configured_by: user.id,
-          });
+        const { error } = await service.from("mp_venues").upsert({
+          venue_id: input.venue,
+          enabled: true,
+          collector: String(me.id),
+          configured_by: user.id,
+        });
         if (error) throw error;
       }
       return reply({ ok: true });

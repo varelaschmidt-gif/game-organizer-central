@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,17 @@ export function MercadoPagoCheckout({ charge, guest }: { charge?: string; guest?
 }
 type Review = { payment: string; description: string; status: string };
 export function MercadoPagoSettings({ venue }: { venue: string }) {
+  const [editing, setEditing] = useState(false);
+  const [collector, setCollector] = useState("");
+  const register = useMutation({
+    mutationFn: () => invoke({ action: "register", venue, collector: collector.trim() }),
+    onSuccess: () => {
+      setEditing(false);
+      setCollector("");
+      toast.success("Conta recebedora verificada e registrada.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const qc = useQueryClient();
   const key = ["mp-admin", venue];
   const settings = useQuery({
@@ -72,6 +84,37 @@ export function MercadoPagoSettings({ venue }: { venue: string }) {
       ) : (
         settings.data && (
           <>
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              Registrar Conta
+            </Button>
+            {editing && (
+              <div className="my-3 grid max-w-sm gap-2">
+                <label>
+                  ID da conta vendedora no Mercado Pago
+                  <input
+                    className="w-full rounded border p-2"
+                    inputMode="numeric"
+                    value={collector}
+                    onChange={(event) => setCollector(event.target.value)}
+                  />
+                </label>
+                <p className="text-sm">
+                  Informe o User ID da conta autorizada para receber por esta quadra.
+                </p>
+                <Button
+                  type="button"
+                  disabled={register.isPending || !/^\d{1,20}$/.test(collector.trim())}
+                  onClick={() => register.mutate()}
+                >
+                  Verificar e registrar
+                </Button>
+              </div>
+            )}
             <Button
               type="button"
               variant="outline"
