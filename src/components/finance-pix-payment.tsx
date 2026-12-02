@@ -1,3 +1,4 @@
+import { MercadoPagoCheckout } from "@/components/mercado-pago";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export function FinancePixPayment({ chargeId }: { chargeId: string }) {
           ) : (
             <>
               <p className="text-2xl font-bold">{formatBRL(result.amount)}</p>
+              <MercadoPagoCheckout charge={chargeId} />
               {code ? (
                 <>
                   {result.instructions?.pix_receiver_name && (

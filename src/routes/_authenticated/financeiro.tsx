@@ -1,3 +1,4 @@
+import { MercadoPagoSettings } from "@/components/mercado-pago";
 import { FinancePixPayment } from "@/components/finance-pix-payment";
 import { isPixChargeId, pixPaymentUrl } from "@/lib/pix-payment";
 import { FinanceDisclosure } from "@/components/finance-disclosure";
@@ -1681,6 +1682,7 @@ function FinancePage() {
         <div className="space-y-4">
           <div id="configuracoes" />
           <Panel title="Configurações financeiras desta quadra">
+            {admin && <MercadoPagoSettings venue={court.venue.id} />}
             <form onSubmit={saveSettings} className="space-y-4">
               <div className="grid gap-3 md:grid-cols-3">
                 <Field

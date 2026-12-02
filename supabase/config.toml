@@ -1,1 +1,4 @@
 project_id = "owneaksnqdgpilnhjzwp"
+
+[functions.mercado-pago]
+verify_jwt = false
