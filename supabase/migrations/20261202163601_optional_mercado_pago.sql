@@ -9,6 +9,7 @@ create table public.mp_attempts (
  id uuid primary key default gen_random_uuid(),
  charge_id uuid not null references public.finance_charges(id),
  amount bigint not null check(amount>0),
+ checkout_total bigint generated always as (amount + (amount + 50) / 100) stored,
  collector text not null,
  live boolean not null,
  expires_at timestamptz not null default now()+interval '30 minutes',
@@ -71,7 +72,7 @@ begin
  if r.ledger_id is not null and _status='approved' and not _refunded then return; end if;
  insert into public.mp_receipts(payment,attempt,status,review) values(_payment,a.id,_status,true)
  on conflict(payment) do update set status=excluded.status,review=true;
- if _status<>'approved' or _refunded or _currency<>'BRL' or _approved is null or _amount<>a.amount or c.status<>'open' or public._fin_charge_outstanding(c.id)<>a.amount then return; end if;
+ if _status<>'approved' or _refunded or _currency<>'BRL' or _approved is null or _amount is distinct from a.checkout_total or c.status<>'open' or public._fin_charge_outstanding(c.id)<>a.amount then return; end if;
  if r.payment is not null then return; end if;
  select configured_by into strict actor from public.mp_venues where venue_id=c.venue_id;
  insert into public.finance_ledger(venue_id,group_id,entry_type,amount_cents,occurred_on,charge_id,player_id,method,notes,created_by,idempotency_key,category)

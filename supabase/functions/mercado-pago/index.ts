@@ -203,7 +203,7 @@ Deno.serve(async (request) => {
             title: "Pagamento da quadra",
             quantity: 1,
             currency_id: "BRL",
-            unit_price: Number(a.amount) / 100,
+            unit_price: Number(a.checkout_total) / 100,
           },
         ],
         external_reference: a.id,

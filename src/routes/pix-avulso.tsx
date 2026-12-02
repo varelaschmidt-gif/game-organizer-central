@@ -51,7 +51,7 @@ function GuestPix() {
       ) : (
         <>
           <p className="text-xl font-bold">{formatBRL(data.amount)}</p>
-          <MercadoPagoCheckout guest={token} />
+          <MercadoPagoCheckout guest={token} amount={Number(data.amount)} />
           {data.receiver && <p>Recebedor: {data.receiver}</p>}
           <p>
             Copie o código abaixo. No seu banco, abra Pix Copia e Cola, cole o código e confira o

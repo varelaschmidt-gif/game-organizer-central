@@ -1,6 +1,6 @@
 # Baixa opcional pelo Mercado Pago
 
-O administrador ativa a opção no Financeiro de cada quadra. O Pix direto e os recebimentos manuais continuam disponíveis. O link da cobrança e o link do avulso passam a oferecer também o checkout hospedado. O pagador escolhe uma forma de pagamento. O valor enviado ao checkout é o saldo da cobrança em reais. Tarifas do provedor podem reduzir o líquido recebido pela quadra.
+O administrador ativa a opção no Financeiro de cada quadra. O Pix direto e os recebimentos manuais continuam disponíveis. O link da cobrança e o link do avulso passam a oferecer também o checkout hospedado. O pagador escolhe uma forma de pagamento. O checkout soma 1% ao saldo em aberto, arredondado ao centavo mais próximo. A conciliação exige o total com adicional e liquida o principal. Tarifas do provedor podem reduzir o líquido recebido pela quadra.
 
 ## Preparação para homologação
 
@@ -13,6 +13,6 @@ O administrador ativa a opção no Financeiro de cada quadra. O Pix direto e os 
 
 ## Conciliação
 
-O backend consulta o pagamento pela API e confere identificador, referência da tentativa, conta recebedora, ambiente, moeda, valor e saldo da cobrança. A baixa usa o valor bruto. Cobranças canceladas ou já quitadas, divergências de valor, segundo pagamento, estornos e chargebacks ficam para conferência administrativa. A listagem informa o ID para localizar a operação no painel do Mercado Pago. Estornos e ajustes de caixa exigem conferência manual. Ao desativar a opção, conservar as credenciais enquanto houver pagamentos anteriores sujeitos a notificações.
+O backend consulta o pagamento pela API e confere identificador, referência da tentativa, conta recebedora, ambiente, moeda, valor e saldo da cobrança. O lançamento da baixa registra o principal. Cobranças canceladas ou já quitadas, divergências de valor, segundo pagamento, estornos e chargebacks ficam para conferência administrativa. A listagem informa o ID para localizar a operação no painel do Mercado Pago. Estornos e ajustes de caixa exigem conferência manual. Ao desativar a opção, conservar as credenciais enquanto houver pagamentos anteriores sujeitos a notificações.
 
 [Preferências de checkout](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/additional-settings/payment-methods) · [Webhooks](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro/payment-notifications)

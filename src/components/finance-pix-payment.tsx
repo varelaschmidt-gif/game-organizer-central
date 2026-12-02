@@ -61,7 +61,7 @@ export function FinancePixPayment({ chargeId }: { chargeId: string }) {
           ) : (
             <>
               <p className="text-2xl font-bold">{formatBRL(result.amount)}</p>
-              <MercadoPagoCheckout charge={chargeId} />
+              <MercadoPagoCheckout charge={chargeId} amount={result.amount} />
               {code ? (
                 <>
                   {result.instructions?.pix_receiver_name && (

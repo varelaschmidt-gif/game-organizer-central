@@ -1,3 +1,4 @@
+import { formatBRL } from "@/lib/finance-view";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +14,7 @@ async function invoke(body: Record<string, unknown>) {
   }
   return data;
 }
-export function MercadoPagoCheckout({ charge, guest }: { charge?: string; guest?: string }) {
+export function MercadoPagoCheckout({ charge, guest, amount }: { charge?: string; guest?: string; amount: number }) {
   const availability = useQuery({
     queryKey: ["mp-available", charge, guest],
     retry: false,
@@ -26,11 +27,13 @@ export function MercadoPagoCheckout({ charge, guest }: { charge?: string; guest?
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const fee = Math.floor((amount + 50) / 100);
   if (!availability.data?.available) return null;
   return (
     <div className="space-y-1 rounded-lg border p-3">
+      <p>Valor da cobrança: {formatBRL(amount)} · Adicional de 1%: {formatBRL(fee)}</p>
       <Button disabled={checkout.isPending} onClick={() => checkout.mutate()}>
-        Pagar pelo Mercado Pago
+        Pagar {formatBRL(amount + fee)} pelo Mercado Pago
       </Button>
       <p className="text-sm">
         Escolha esta opção para confirmar o pagamento automaticamente. Use apenas uma forma de
