@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PixAvulsoRouteImport } from './routes/pix-avulso'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedCampeonatosRouteImport } from './routes/_authenticated/campeonatos'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -40,6 +41,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PixAvulsoRoute = PixAvulsoRouteImport.update({
+  id: '/pix-avulso',
+  path: '/pix-avulso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -125,6 +131,7 @@ const AuthenticatedTimesVotacaoEventIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/pix-avulso': typeof PixAvulsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/campeonatos': typeof AuthenticatedCampeonatosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/pix-avulso': typeof PixAvulsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/campeonatos': typeof AuthenticatedCampeonatosRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/pix-avulso': typeof PixAvulsoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/campeonatos': typeof AuthenticatedCampeonatosRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/pix-avulso'
     | '/reset-password'
     | '/campeonatos'
     | '/dashboard'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/pix-avulso'
     | '/reset-password'
     | '/campeonatos'
     | '/dashboard'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/pix-avulso'
     | '/reset-password'
     | '/_authenticated/campeonatos'
     | '/_authenticated/dashboard'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PixAvulsoRoute: typeof PixAvulsoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ConviteTokenRoute: typeof ConviteTokenRoute
   QuadraCourtIdRoute: typeof QuadraCourtIdRoute
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pix-avulso': {
+      id: '/pix-avulso'
+      path: '/pix-avulso'
+      fullPath: '/pix-avulso'
+      preLoaderRoute: typeof PixAvulsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -428,6 +448,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PixAvulsoRoute: PixAvulsoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ConviteTokenRoute: ConviteTokenRoute,
   QuadraCourtIdRoute: QuadraCourtIdRoute,
