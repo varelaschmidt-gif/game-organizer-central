@@ -109,7 +109,7 @@ export function IncludeGuest({
           </label>
           <label>
             Posição{" "}
-            <select value={position} onChange={(e) => setPosition(e.target.value)}>
+            <select className="w-full rounded-md border bg-background p-2 text-foreground [color-scheme:dark]" value={position} onChange={(e) => setPosition(e.target.value)}>
               {["Goleiro", "Zagueiro", "Lateral", "Volante", "Meia", "Ponta", "Atacante"].map(
                 (p) => (
                   <option key={p}>{p}</option>
@@ -120,7 +120,7 @@ export function IncludeGuest({
           {admin && (
             <label>
               Responsável{" "}
-              <select required value={responsible} onChange={(e) => setResponsible(e.target.value)}>
+              <select className="w-full rounded-md border bg-background p-2 text-foreground [color-scheme:dark]" required value={responsible} onChange={(e) => setResponsible(e.target.value)}>
                 <option value="">Selecione</option>
                 {players.data?.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -161,15 +161,26 @@ export function GuestChargeActions({ charge }: { charge: Charge }) {
     onSuccess: async () => {
       toast.success("Pagamento registrado");
       await Promise.all(
-        ["guest-charges", "finance-data", "finance-pix-payment"].map((key) =>
+        ["guest-charges", "finance-data", "finance-pix-payment", "attendance", "event-rosters-calendar"].map((key) =>
           qc.invalidateQueries({ queryKey: [key] }),
         ),
       );
     },
     onError: (error: Error) => toast.error(error.message),
   });
+  const cancel = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.rpc("cancel_pending_guest", { _charge: charge.charge_id });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Inscrição cancelada");
+      await Promise.all(["guest-charges","finance-data","attendance","event-rosters-calendar"].map(key => qc.invalidateQueries({ queryKey: [key] })));
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
   if (charge.cancelled) return <span>Cobrança cancelada</span>;
-  if (charge.amount <= 0) return <span className="text-primary">Pago</span>;
+  if (charge.amount <= 0) return <div className="flex items-center gap-2"><span className="text-primary">Pago</span>{charge.charge_id && <Button size="sm" variant="outline" disabled={cancel.isPending} onClick={()=>{if(window.confirm("Cancelar a presença deste avulso? O pagamento continuará registrado no Financeiro.")) cancel.mutate();}}>Cancelar avulso</Button>}</div>;
   const url = charge.token ? publicAppUrl("/pix-avulso#" + charge.token) : "";
   const message =
     "Sua diária é de " +
@@ -178,7 +189,7 @@ export function GuestChargeActions({ charge }: { charge: Charge }) {
     url;
   return (
     <div className="flex w-full flex-wrap items-center gap-2">
-      <span>Pendente · {formatBRL(charge.amount)}</span>
+      <span>Pagamento pendente · {formatBRL(charge.amount)}</span>
       {url && (
         <>
           <Button
@@ -204,16 +215,29 @@ export function GuestChargeActions({ charge }: { charge: Charge }) {
           </Button>
         </>
       )}
+      {charge.charge_id && <Button size="sm" variant="outline" disabled={pay.isPending || cancel.isPending} onClick={() => { if (window.confirm("Cancelar a inscrição e a cobrança deste avulso?")) cancel.mutate(); }}>Cancelar avulso</Button>}
       {charge.charge_id && (
         <Button
           size="sm"
           className="bg-green-700 text-white"
-          disabled={pay.isPending}
+          disabled={pay.isPending || cancel.isPending}
           onClick={() => pay.mutate()}
         >
-          Pago
+          Confirmar pagamento · Pago
         </Button>
       )}
     </div>
   );
+}
+
+export function PendingGuests({ rows, charges }: { rows: any[]; charges?: Charge[] }) {
+  const pending = rows.filter(row => row.status === "payment_pending");
+  if (!pending.length) return null;
+  return <section className="my-3 space-y-2"><h4 className="font-semibold">Avulsos com pagamento pendente ({pending.length})</h4>
+    {pending.map(row => {
+      const charge = charges?.find(item => item.player_id === row.player_id);
+      return <div className="space-y-1 rounded-md border p-2" key={row.id}><p>{row.players?.name ?? "Avulso"}</p>
+        {charge ? <GuestChargeActions charge={charge} /> : <p>Consultando cobrança…</p>}</div>;
+    })}
+  </section>;
 }

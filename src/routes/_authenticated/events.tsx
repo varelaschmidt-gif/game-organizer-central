@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { IncludeGuest, GuestChargeActions, useGuestCharges } from "@/components/event-guest-payment";
+import { PendingGuests, IncludeGuest, GuestChargeActions, useGuestCharges } from "@/components/event-guest-payment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { CalendarDays, Check, Clock3, Copy, MapPin, Plus, Users, X } from "lucide-react";
@@ -155,7 +155,7 @@ function EventsPage() {
 function Field({ label, value, onChange, type = "text" }: any) { return <div><Label>{label}</Label><Input className="mt-1" type={type} value={value} onChange={e => onChange(e.target.value)} required={label === "Data" || label === "Horário"} /></div>; }
 function EventCard({ event: e, venueName, admin, rows, rosterLoading, rosterError, playerId, canManage, busy, onRsvp, duplicate, cancel }: any) {
   const [showRoster, setShowRoster] = useState(false);
-  const payments = useGuestCharges(e.id, showRoster && rows.some((row:any)=>row.players?.is_event_guest));
+  const payments = useGuestCharges(e.id, showRoster);
   const confirmed = rows.filter((r: any) => r.status === "confirmed");
   const reserved = rows.filter((r: any) => ["confirmed", "offered"].includes(r.status));
   const waiting = rows.filter((r: any) => r.status === "waitlist").sort((a: any, b: any) => new Date(a.waitlisted_at ?? a.created_at).getTime() - new Date(b.waitlisted_at ?? b.created_at).getTime());
@@ -193,6 +193,7 @@ function EventCard({ event: e, venueName, admin, rows, rosterLoading, rosterErro
           <div className="flex items-center justify-between gap-2"><div><h3 className="font-semibold">Lista de presença</h3><p className="text-xs text-muted-foreground">{confirmed.length} confirmados · {waiting.length} na espera{offers.length ? " · " + offers.length + " vaga(s) oferecida(s)" : ""}</p></div><Button size="sm" variant="outline" disabled={rosterLoading || rosterError} aria-expanded={showRoster} onClick={() => setShowRoster(!showRoster)}>{showRoster ? "Ocultar" : "Ver lista"}</Button></div>
           {rosterError && <p className="mt-3 text-sm text-destructive">Não foi possível carregar as presenças. Atualize a página para tentar novamente.</p>}
           {e.status === "scheduled" && new Date(e.starts_at) > new Date() && <IncludeGuest event={e} playerId={playerId} admin={admin} onAdded={() => setShowRoster(true)} />}
+          {showRoster && <PendingGuests rows={rows} charges={payments.data} />}
           {payments.isError && <p role="alert">Não foi possível consultar os pagamentos dos avulsos.</p>}
           {showRoster && !rosterError && <div className="mt-3 space-y-3">{[["Goleiros", goalkeepers], ["Jogadores de linha", fieldPlayers]].map(([label, list]: any) => <div key={label}><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label} ({list.length})</h4>{list.length ? <ul className="space-y-1.5">{list.map((r: any) => <GuestName key={r.id} row={r} names={names} charge={payments.data?.find(c=>c.player_id===r.player_id)} />)}</ul> : <p className="text-xs text-muted-foreground">Nenhum confirmado.</p>}</div>)}{offers.length > 0 && <div><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Vaga oferecida</h4>{offers.map((r: any) => <p key={r.id} className="text-sm">{names(r)}</p>)}</div>}{waiting.length > 0 && <div><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Lista de espera</h4><ol className="space-y-1 text-sm">{waiting.map((r: any, i: number) => <li key={r.id}>{i + 1}. {names(r)}</li>)}</ol></div>}</div>}
         </section>
