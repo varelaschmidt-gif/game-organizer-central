@@ -1,3 +1,5 @@
+import { FinancePixPayment } from "@/components/finance-pix-payment";
+import { isPixChargeId, pixPaymentUrl } from "@/lib/pix-payment";
 import { FinanceDisclosure } from "@/components/finance-disclosure";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +27,9 @@ import { financeStatus, formatBRL, todaySaoPaulo } from "@/lib/finance-view";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({ meta: [{ title: "Financeiro | Rei da Quadra" }] }),
-  component: FinancePage,
+  validateSearch: (search: Record<string, unknown>): { pagamento?: string } =>
+    isPixChargeId(search.pagamento) ? { pagamento: search.pagamento } : {},
+  component: FinanceRoute,
 });
 
 type Charge = {
@@ -214,6 +218,11 @@ function exportCsv(rows: Array<Record<string, unknown>>, fileName: string) {
   anchor.download = fileName;
   anchor.click();
   URL.revokeObjectURL(url);
+}
+
+function FinanceRoute() {
+  const { pagamento } = Route.useSearch();
+  return pagamento ? <FinancePixPayment chargeId={pagamento} /> : <FinancePage />;
 }
 
 function FinancePage() {
@@ -545,7 +554,12 @@ function FinancePage() {
     try {
       await action();
       toast.success(success);
-      if (refresh) await qc.invalidateQueries({ queryKey: ["finance-data"] });
+      if (refresh) {
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["finance-data"] }),
+          qc.invalidateQueries({ queryKey: ["finance-pix-payment"] }),
+        ]);
+      }
       return true;
     } catch (error) {
       const text =
@@ -765,7 +779,10 @@ function FinancePage() {
     if (ok) renewRequestKey(`ledger-reversal:${entryId}`);
   }
 
-  const filteredCharges = charges.filter((c) => {
+  const monthCharges = charges.filter(
+    (charge) => (charge.period ?? charge.due_date).slice(0, 7) === month,
+  );
+  const filteredCharges = monthCharges.filter((c) => {
     const state = financeStatus(
       c.due_date,
       Number(c.outstanding_cents ?? 0),
@@ -945,8 +962,7 @@ function FinancePage() {
               </p>
             )}
             <p className="mt-2 text-xs text-muted-foreground">
-              O pagamento é conferido manualmente pelo administrador. O aplicativo ainda não gera
-              cobrança Pix.
+              O pagamento é conferido manualmente pelo administrador.
             </p>
           </div>
         )}
@@ -1044,14 +1060,14 @@ function FinancePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-xs text-muted-foreground">Cobranças</p>
-                  <p className="text-xl font-bold">{charges.length}</p>
+                  <p className="text-xl font-bold">{monthCharges.length}</p>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-3">
                   <p className="text-xs text-muted-foreground">Jogadores em atraso</p>
                   <p className="text-xl font-bold text-destructive">
                     {
                       new Set(
-                        charges
+                        monthCharges
                           .filter(
                             (c) =>
                               c.status === "open" && c.outstanding_cents > 0 && c.due_date < today,
@@ -1078,7 +1094,7 @@ function FinancePage() {
           </div>
           <Panel title="Cobranças recentes">
             <ChargeList
-              charges={charges.slice(0, 8)}
+              charges={monthCharges.slice(0, 8)}
               names={names}
               manager={false}
               paymentInputs={paymentInputs}
@@ -1880,6 +1896,30 @@ function ChargeList({
                   <strong>{formatBRL(c.outstanding_cents)}</strong>
                 </div>
               </div>
+              {manager && c.status === "open" && c.outstanding_cents > 0 && isPixChargeId(c.id) && (
+                <div className="mt-3 flex flex-wrap gap-2 text-sm">
+                  <SecondaryButton
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(pixPaymentUrl(c.id));
+                        toast.success("Link de pagamento copiado.");
+                      } catch {
+                        toast.error("Não foi possível copiar o link. Use o botão WhatsApp.");
+                      }
+                    }}
+                  >
+                    Copiar link Pix
+                  </SecondaryButton>
+                  <a
+                    className="inline-flex min-h-10 items-center rounded-md border px-3 font-medium"
+                    href={`https://wa.me/?text=${encodeURIComponent("Link para consultar e pagar sua cobrança no Rei da Quadra: " + pixPaymentUrl(c.id))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              )}
               {manager && onCancel && c.status === "open" && (
                 <SecondaryButton disabled={busy} className="mt-2" onClick={() => onCancel(c)}>
                   Cancelar cobrança

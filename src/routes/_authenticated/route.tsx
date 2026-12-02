@@ -6,12 +6,14 @@ import { isProfileComplete } from "@/lib/groups";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data } = await supabase.auth.getUser();
+    const { data, error } = await supabase.auth.getUser();
+    if (error?.name === "AuthRetryableFetchError") throw error;
     if (!data.user) {
       throw redirect({ to: "/auth", search: { redirect: location.href } });
     }
     if (!location.pathname.endsWith("/perfil")) {
-      const { data: profile } = await supabase.from("profiles").select("full_name,phone,age,position,dominant_foot").eq("id", data.user.id).maybeSingle();
+      const { data: profile, error: profileError } = await supabase.from("profiles").select("full_name,phone,age,position,dominant_foot").eq("id", data.user.id).maybeSingle();
+      if (profileError) throw profileError;
       if (!isProfileComplete({ ...profile, email: data.user.email })) {
         throw redirect({ to: "/perfil", search: { redirect: location.href } });
       }

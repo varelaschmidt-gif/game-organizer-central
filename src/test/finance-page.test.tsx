@@ -2,9 +2,22 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ manager: true, rpc: vi.fn(), today: "2026-11-16" }));
+const state = vi.hoisted(() => ({
+  manager: true,
+  rpc: vi.fn(),
+  today: "2026-11-16",
+  paymentId: undefined as string | undefined,
+}));
+vi.mock("@/lib/finance-view", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/finance-view")>()),
+  todaySaoPaulo: () => state.today,
+}));
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (options: unknown) => ({ options }),
+  Link: ({ children }: { children: React.ReactNode }) => children,
+  createFileRoute: () => (options: unknown) => ({
+    options,
+    useSearch: () => ({ pagamento: state.paymentId }),
+  }),
 }));
 vi.mock("@/lib/groups", () => ({
   useActiveGroup: () => ({
@@ -56,7 +69,9 @@ vi.mock("@/integrations/supabase/client", () => ({
                   opening_balance_cents: 0,
                   opening_balance_date: "2026-01-01",
                 }
-              : null,
+              : table === "finance_charge_balances"
+                ? charge
+                : null,
         error: null,
       });
       return query;
@@ -77,6 +92,7 @@ function mount() {
 }
 beforeEach(() => {
   state.manager = true;
+  state.paymentId = undefined;
   state.rpc.mockReset();
   state.rpc.mockImplementation(async (name: string) => ({
     data:
@@ -147,8 +163,39 @@ describe("financial page permissions and money entry", () => {
     await waitFor(() => {
       const calls = state.rpc.mock.calls.filter(([name]) => name === "finance_record_payment");
       expect(calls).toHaveLength(1);
-      expect(calls[0][1]).toMatchObject({ _charge_id: "c", _amount_cents: 10000, _method: "pix" });
+      expect(calls[0]?.[1]).toMatchObject({ _charge_id: "c", _amount_cents: 10000, _method: "pix" });
     });
+  });
+  it("counts only charges for the selected month and year", async () => {
+    mount();
+    await screen.findByText("Situação das cobranças");
+    const count = () => screen.getByText("Cobranças", { selector: "p" }).nextElementSibling;
+    for (const [value, expected] of [
+      ["2026-11", "1"],
+      ["2026-12", "0"],
+      ["2025-11", "0"],
+      ["2026-11", "1"],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText("Mês de referência"), { target: { value } });
+      await waitFor(() => expect(count()).toHaveTextContent(expected));
+    }
+  });
+  it("opens a payment link and fills the Pix code with the outstanding amount", async () => {
+    state.paymentId = "30000000-0000-4000-8000-000000000001";
+    state.rpc.mockResolvedValue({
+      data: {
+        pix_key: "11900000000",
+        pix_key_type: "telefone",
+        pix_receiver_name: "Recebedor Teste",
+      },
+      error: null,
+    });
+    mount();
+    const code = (await screen.findByLabelText("Código Pix Copia e Cola")) as HTMLTextAreaElement;
+    expect(code.value).toContain("0114+5511900000000");
+    expect(code.value).toContain("5406100.00");
+    expect(code.value).toMatch(/6304[A-F0-9]{4}$/);
+    expect(state.rpc).toHaveBeenCalledWith("finance_get_instructions", { _venue_id: "v" });
   });
   it("shows the backend rejection instead of a false success", async () => {
     state.rpc.mockImplementation(async (name: string) =>
