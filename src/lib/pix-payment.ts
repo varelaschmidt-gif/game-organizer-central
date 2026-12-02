@@ -14,12 +14,21 @@ function field(id: string, value: string) {
   return id + String(length).padStart(2, "0") + value;
 }
 
+export async function guestPixReference(token: string) {
+  if (!isPixChargeId(token)) throw new Error("Link Pix inválido.");
+  const bytes = new TextEncoder().encode("pix-avulso:" + token.toLowerCase());
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "A" + Array.from(digest.slice(0, 12), byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 export function pixCopyAndPaste(
   key: string,
   keyType: string,
   recipient: string,
   amountCents: number,
+  reference = "***",
 ) {
+  if (reference !== "***" && !/^[A-Za-z0-9]{1,25}$/.test(reference)) throw new Error("Referência Pix inválida.");
   let pixKey = key.trim();
   if (keyType === "telefone") {
     const digits = pixKey.replace(/\D/g, "");
@@ -52,7 +61,7 @@ export function pixCopyAndPaste(
     field("58", "BR"),
     field("59", name || "Recebedor Pix"),
     field("60", "BRASIL"),
-    field("62", field("05", "***")),
+    field("62", field("05", reference)),
     "6304",
   ].join("");
 

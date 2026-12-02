@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { isPixChargeId, pixCopyAndPaste } from "@/lib/pix-payment";
+import { guestPixReference, isPixChargeId, pixCopyAndPaste } from "@/lib/pix-payment";
 import { formatBRL } from "@/lib/finance-view";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ function GuestPix() {
           data.key_type,
           data.receiver || "",
           Number(data.amount),
+          await guestPixReference(token),
         ),
       };
     },
